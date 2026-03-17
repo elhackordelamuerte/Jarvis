@@ -1,0 +1,29 @@
+# STT
+faster-whisper==1.0.3
+
+# TTS
+kokoro>=0.9.4
+soundfile
+
+# LLM
+groq
+
+# Audio I/O
+sounddevice
+pyaudio
+
+# Web search
+requests
+beautifulsoup4
+lxml
+
+# Gmail
+# (smtplib and imaplib are built-in)
+
+# Utils
+python-dotenv
+numpy
+scipy
+
+# Tests
+pytest

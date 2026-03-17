@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  jarvis:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      platforms:
+        - linux/arm64
+    container_name: jarvis-assistant
+
+    # Variables d'environnement depuis .env
+    env_file:
+      - .env
+
+    # Accès au micro et aux hauts-parleurs Mac
+    devices:
+      - /dev/snd:/dev/snd
+
+    # Accès audio sur Mac via host network
+    network_mode: host
+
+    # Volumes persistants
+    volumes:
+      - ./data:/app/data          # mémoire + documents
+      - ./logs:/app/logs          # logs
+
+    # Redémarrage automatique
+    restart: unless-stopped
+
+    # Mode interactif pour le micro
+    stdin_open: true
+    tty: true
+
+  # Service de test (lance les tests puis s'arrête)
+  jarvis-test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jarvis-test
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+    command: python -m pytest tests/ -v --tb=short
+    profiles:
+      - test

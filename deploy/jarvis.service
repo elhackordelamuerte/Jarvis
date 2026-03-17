@@ -1,0 +1,17 @@
+[Unit]
+Description=Jarvis Assistant IA Vocal
+After=network.target sound.target pulseaudio.service
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/assistant-ia
+ExecStart=/home/pi/assistant-ia/venv/bin/python main.py
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
