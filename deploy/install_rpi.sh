@@ -47,12 +47,20 @@ sudo apt-get install -y -q \
     libportaudio2 \
     libportaudiocpp0 \
     ffmpeg \
+    libavformat-dev \
+    libavcodec-dev \
+    libavdevice-dev \
+    libavutil-dev \
+    libavfilter-dev \
+    libswscale-dev \
+    libswresample-dev \
     espeak-ng \
     libespeak-ng1 \
     tesseract-ocr \
     tesseract-ocr-fra \
+    python3.12 \
+    python3.12-venv \
     python3-pip \
-    python3-venv \
     git \
     alsa-utils \
     pulseaudio \
@@ -92,8 +100,8 @@ ok "Fichier .env présent"
 
 # --- Environnement virtuel Python ---
 if [ ! -d "venv" ]; then
-    info "Création de l'environnement virtuel Python 3..."
-    python3 -m venv venv
+    info "Création de l'environnement virtuel Python 3.12..."
+    python3.12 -m venv venv
     ok "Venv créé"
 fi
 
@@ -134,6 +142,20 @@ if [[ "$INSTALL_SERVICE" =~ ^[oO]$ ]]; then
     echo "  journalctl -u jarvis -f        ← logs en direct"
 fi
 
+# --- Mise à jour service systemd pour server.py ---
+if systemctl is-active --quiet jarvis 2>/dev/null; then
+    SERVICE_FILE="/etc/systemd/system/jarvis.service"
+    if [ -f "$SERVICE_FILE" ]; then
+        sudo sed -i 's|ExecStart=.*main\.py|ExecStart='"$HOME"'/assistant-ia/venv/bin/python '"$HOME"'/assistant-ia/server.py|g' "$SERVICE_FILE"
+        sudo systemctl daemon-reload
+        sudo systemctl restart jarvis
+        ok "Service jarvis mis à jour pour lancer server.py"
+    fi
+fi
+
+# Récupérer l'IP locale
+RPI_IP=$(hostname -I | awk '{print $1}')
+
 # --- Résumé final ---
 echo ""
 echo "=============================================="
@@ -143,5 +165,8 @@ echo ""
 echo "  Pour lancer Jarvis manuellement :"
 echo "  cd $INSTALL_DIR"
 echo "  source venv/bin/activate"
-echo "  python main.py"
+echo "  python server.py"
+echo ""
+echo "  Dashboard disponible sur :"
+echo -e "  ${BLUE}http://${RPI_IP}:5000${NC}"
 echo ""

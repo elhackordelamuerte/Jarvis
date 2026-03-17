@@ -25,6 +25,13 @@ services:
       - ./data:/app/data          # mémoire + documents
       - ./logs:/app/logs          # logs
 
+    # Port dashboard
+    ports:
+      - "5000:5000"
+
+    # Lancer le dashboard
+    command: python server.py
+
     # Redémarrage automatique
     restart: unless-stopped
 

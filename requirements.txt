@@ -2,7 +2,7 @@
 faster-whisper==1.0.3
 
 # TTS
-kokoro>=0.9.4
+kokoro>=0.7.16
 soundfile
 
 # LLM
@@ -24,6 +24,11 @@ lxml
 python-dotenv
 numpy
 scipy
+
+# Web / Dashboard
+fastapi
+uvicorn[standard]
+python-multipart
 
 # Tests
 pytest

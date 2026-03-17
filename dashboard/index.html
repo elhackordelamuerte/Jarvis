@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jarvis Dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- ═══════════════ TOPBAR ═══════════════ -->
+<header id="topbar">
+  <span class="logo">🤖 Jarvis</span>
+  <div id="status-badge">
+    <div id="status-dot"></div>
+    <span id="status-text">Connexion…</span>
+  </div>
+  <span id="model-label">—</span>
+  <span id="clock">—</span>
+  <button id="btn-shutdown" title="Arrêter le serveur">⏻ Arrêt</button>
+</header>
+
+<!-- ═══════════════ SIDEBAR ══════════════ -->
+<nav id="sidebar">
+  <div class="nav-item active" data-tab="dashboard">
+    <span class="nav-icon">📊</span> Dashboard
+  </div>
+  <div class="nav-item" data-tab="chat">
+    <span class="nav-icon">💬</span> Chat IA
+  </div>
+  <div class="nav-item" data-tab="tests">
+    <span class="nav-icon">🧪</span> Tests
+  </div>
+  <div class="nav-item" data-tab="audio">
+    <span class="nav-icon">🎤</span> Micro / TTS
+  </div>
+  <div class="nav-item" data-tab="logs">
+    <span class="nav-icon">📋</span> Logs & Fichiers
+  </div>
+</nav>
+
+<!-- ═══════════════ MAIN ══════════════════ -->
+<main id="main">
+
+  <!-- ─── TAB 1 : Dashboard ─────────────────────── -->
+  <div id="tab-dashboard" class="tab-panel active">
+    <div class="section-title">Vue d'ensemble</div>
+
+    <div class="grid-4">
+      <div class="card" id="card-llm">
+        <h3>LLM</h3>
+        <div class="metric-val" id="m-llm">—</div>
+        <div class="metric-label">Modèle actif</div>
+      </div>
+      <div class="card">
+        <h3>Conversations</h3>
+        <div class="metric-val" id="m-conv">—</div>
+        <div class="metric-label">Messages en mémoire</div>
+      </div>
+      <div class="card">
+        <h3>Uptime</h3>
+        <div class="metric-val" id="m-uptime">—</div>
+        <div class="metric-label">Durée de fonctionnement</div>
+      </div>
+      <div class="card">
+        <h3>Mode</h3>
+        <div class="metric-val" id="m-mode">—</div>
+        <div class="metric-label">Environnement</div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <h3>Accès rapide</h3>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+          <button class="btn" onclick="showTab('logs')">📁 Voir les fichiers</button>
+          <button class="btn btn-danger" onclick="doClearMemory()">🗑 Vider la mémoire</button>
+          <button class="btn btn-blue" onclick="showTab('tests')">🧪 Lancer les tests</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Dernières actions</h3>
+        <div id="recent-actions" style="margin-top:4px;">
+          <div class="muted" style="color:var(--muted);font-size:13px;">Aucune action récente</div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Ressources système</h3>
+        <div id="resources">
+          <div class="progress-row">
+            <div class="progress-label"><span>Uptime</span><span id="res-uptime">—</span></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label"><span>Mémoire conversationnelle</span><span id="res-mem">—</span></div>
+            <div class="progress-track"><div class="progress-fill" id="bar-mem" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label"><span>Statut</span><span id="res-status">—</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── TAB 2 : Chat ─────────────────────────── -->
+  <div id="tab-chat" class="tab-panel">
+    <div class="section-title">Chat avec Jarvis</div>
+
+    <div id="chat-messages">
+      <div class="msg msg-ai">
+        <div>Bonjour ! Je suis Jarvis. Comment puis-je vous aider ?</div>
+        <div class="msg-time" id="chat-init-time">—</div>
+      </div>
+    </div>
+
+    <div class="typing-indicator" id="typing-indicator">
+      <div class="dot-anim"><span></span><span></span><span></span></div>
+      Jarvis réfléchit…
+    </div>
+
+    <div id="chat-quick-btns">
+      <button class="btn btn-sm quick-action" onclick="sendQuick('Cherche la météo à Paris')">🔍 Météo Paris</button>
+      <button class="btn btn-sm quick-action" onclick="sendQuick('Liste mes fichiers')">📁 Mes fichiers</button>
+      <button class="btn btn-sm quick-action" onclick="sendQuick('Lis mes 3 derniers mails')">📧 Derniers mails</button>
+      <button class="btn btn-sm quick-action" onclick="sendQuick(&quot;Crée un fichier notes.txt avec 'réunion demain'&quot;)">📝 Créer note</button>
+    </div>
+
+    <div id="chat-input-row">
+      <input id="chat-input" type="text" placeholder="Écrivez votre message… (Entrée pour envoyer)"
+             onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="btn btn-primary" onclick="sendChat()">Envoyer ➤</button>
+    </div>
+    <div id="chat-error" class="error-msg" style="display:none;"></div>
+  </div>
+
+  <!-- ─── TAB 3 : Tests ────────────────────────── -->
+  <div id="tab-tests" class="tab-panel">
+    <div class="section-title">Tests automatisés</div>
+
+    <div class="row-btns">
+      <button class="btn btn-primary" id="btn-run-all" onclick="runAllTests()">▶ Lancer tous</button>
+      <span id="test-summary" style="font-size:13px;color:var(--muted);align-self:center;"></span>
+    </div>
+
+    <div class="grid-2" style="align-items:start;">
+      <div>
+        <div class="test-list" id="test-list"></div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-weight:500;font-size:13px;">Console</span>
+          <button class="btn btn-sm" onclick="document.getElementById('test-console').innerHTML=''">Effacer</button>
+        </div>
+        <div id="test-console"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── TAB 4 : Audio ────────────────────────── -->
+  <div id="tab-audio" class="tab-panel">
+    <div class="section-title">Micro / TTS</div>
+
+    <div class="grid-2" style="align-items:start;">
+
+      <!-- Microphone -->
+      <div class="card">
+        <h3>Microphone (STT)</h3>
+        <div id="docker-mic-warning" class="error-msg" style="display:none;margin-bottom:12px;"></div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:12px;">
+          <button id="mic-btn" onclick="startMic()" title="Enregistrer">🎤</button>
+          <div class="wave-bars" id="wave-bars">
+            <div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div><div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+          </div>
+          <div class="slider-row" style="width:100%;">
+            <label for="mic-duration" style="font-size:13px;white-space:nowrap;">Durée :</label>
+            <input id="mic-duration" type="range" min="3" max="10" value="5" oninput="document.getElementById('mic-dur-val').textContent=this.value+'s'">
+            <span id="mic-dur-val" style="font-size:13px;width:28px;">5s</span>
+          </div>
+          <div id="mic-result" style="width:100%;font-size:14px;"></div>
+        </div>
+      </div>
+
+      <!-- TTS -->
+      <div class="card">
+        <h3>Synthèse vocale (TTS)</h3>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px;">
+          <textarea id="tts-text" placeholder="Entrez le texte à synthétiser…">Bonjour, je suis Jarvis, votre assistant personnel.</textarea>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <label for="voice-select" style="font-size:13px;">Voix :</label>
+            <select id="voice-select">
+              <option value="ff_siwis">ff_siwis (français)</option>
+              <option value="af_heart">af_heart (anglais)</option>
+              <option value="am_adam">am_adam (anglais)</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="generateTTS()">🔊 Générer</button>
+          <div id="tts-result"></div>
+          <div id="tts-error" class="error-msg" style="display:none;"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ─── TAB 5 : Logs & Fichiers ──────────────── -->
+  <div id="tab-logs" class="tab-panel">
+    <div class="section-title">Logs & Fichiers</div>
+
+    <div class="grid-2" style="align-items:start;">
+
+      <!-- Logs -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;">Logs système</h3>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm" onclick="loadLogs()">↻ Rafraîchir</button>
+            <button class="btn btn-sm" onclick="document.getElementById('log-output').textContent=''">Effacer</button>
+          </div>
+        </div>
+        <div id="log-output">Chargement des logs…</div>
+      </div>
+
+      <!-- Fichiers -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;">Gestionnaire de fichiers</h3>
+          <button class="btn btn-sm btn-primary" onclick="showCreateFile()">+ Nouveau</button>
+        </div>
+
+        <div id="create-file-form" style="display:none;margin-bottom:12px;padding:10px;background:var(--bg);border-radius:var(--radius);">
+          <input id="new-file-name" type="text" placeholder="nom_fichier.txt"
+                 style="width:100%;padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius);margin-bottom:6px;font-size:13px;">
+          <textarea id="new-file-content" placeholder="Contenu du fichier…"
+                    style="width:100%;padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;min-height:80px;resize:vertical;"></textarea>
+          <div style="display:flex;gap:6px;margin-top:6px;">
+            <button class="btn btn-sm btn-primary" onclick="createFile()">Créer</button>
+            <button class="btn btn-sm" onclick="document.getElementById('create-file-form').style.display='none'">Annuler</button>
+          </div>
+          <div id="file-form-msg" style="margin-top:6px;font-size:12px;"></div>
+        </div>
+
+        <div id="file-list">Chargement…</div>
+        <div id="file-view" style="display:none;margin-top:12px;padding:10px;background:var(--bg);border-radius:var(--radius);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong id="file-view-name" style="font-size:13px;"></strong>
+            <button class="btn btn-sm" onclick="document.getElementById('file-view').style.display='none'">✕</button>
+          </div>
+          <pre id="file-view-content" style="font-size:12px;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow-y:auto;"></pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<script src="/static/api.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════
+function showTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.querySelector(`.nav-item[data-tab="${name}"]`).classList.add('active');
+
+  if (name === 'tests') loadTests();
+  if (name === 'logs') { loadLogs(); loadFiles(); }
+  if (name === 'audio') checkDockerMic();
+}
+
+document.querySelectorAll('.nav-item').forEach(el => {
+  el.addEventListener('click', () => showTab(el.dataset.tab));
+});
+
+// ═══════════════════════════════════════════════════════
+//  HORLOGE
+// ═══════════════════════════════════════════════════════
+function updateClock() {
+  document.getElementById('clock').textContent =
+    new Date().toLocaleTimeString('fr-FR');
+}
+setInterval(updateClock, 1000);
+updateClock();
+document.getElementById('chat-init-time').textContent =
+  new Date().toLocaleTimeString('fr-FR');
+
+// ═══════════════════════════════════════════════════════
+//  STATUS / DASHBOARD
+// ═══════════════════════════════════════════════════════
+let _statusHistory = [];
+
+async function refreshStatus() {
+  try {
+    const s = await API.status();
+    // Topbar
+    document.getElementById('status-dot').className = 'online';
+    document.getElementById('status-text').textContent = 'En ligne';
+    document.getElementById('model-label').textContent = s.model || '—';
+    // Métriques
+    document.getElementById('m-llm').textContent = s.model || '—';
+    document.getElementById('m-conv').textContent = s.memory_count ?? '—';
+    document.getElementById('m-uptime').textContent = formatUptime(s.uptime_seconds);
+    document.getElementById('m-mode').textContent = s.mode === 'docker' ? '🐳 Docker' : '🖥 Natif';
+    // Ressources
+    document.getElementById('res-uptime').textContent = formatUptime(s.uptime_seconds);
+    document.getElementById('res-mem').textContent = s.memory_count + ' msg';
+    document.getElementById('res-status').textContent = s.status;
+    const pct = Math.min(100, Math.round((s.memory_count / 40) * 100));
+    const bar = document.getElementById('bar-mem');
+    bar.style.width = pct + '%';
+    bar.className = 'progress-fill' + (pct > 80 ? ' danger' : pct > 50 ? ' warn' : '');
+  } catch {
+    document.getElementById('status-dot').className = '';
+    document.getElementById('status-text').textContent = 'Hors ligne';
+  }
+}
+
+function formatUptime(s) {
+  if (!s && s !== 0) return '—';
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${sec}s`;
+  return `${sec}s`;
+}
+
+function addRecentAction(text) {
+  const t = new Date().toLocaleTimeString('fr-FR');
+  _statusHistory.unshift({ text, t });
+  if (_statusHistory.length > 5) _statusHistory.pop();
+  const container = document.getElementById('recent-actions');
+  container.innerHTML = _statusHistory.map(a =>
+    `<div class="history-item"><span>${a.text}</span> <span class="history-time">${a.t}</span></div>`
+  ).join('');
+}
+
+async function doClearMemory() {
+  if (!window.confirm('Vider toute la mémoire conversationnelle ?')) return;
+  try {
+    await API.clearMemory();
+    addRecentAction('Mémoire vidée');
+    refreshStatus();
+  } catch (e) {
+    alert('Erreur : ' + e.message);
+  }
+}
+
+document.getElementById('btn-shutdown').addEventListener('click', async () => {
+  if (!window.confirm('Arrêter le serveur Jarvis ?')) return;
+  try { await fetch('/shutdown', { method: 'POST' }); } catch {}
+  document.getElementById('status-dot').className = '';
+  document.getElementById('status-text').textContent = 'Arrêté';
+});
+
+refreshStatus();
+setInterval(refreshStatus, 10000);
+
+// ═══════════════════════════════════════════════════════
+//  CHAT
+// ═══════════════════════════════════════════════════════
+const chatMessages = document.getElementById('chat-messages');
+const typingIndicator = document.getElementById('typing-indicator');
+const chatInput = document.getElementById('chat-input');
+const chatError = document.getElementById('chat-error');
+
+function appendMsg(role, text, toolUsed, durationMs) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + (role === 'user' ? 'msg-user' : 'msg-ai');
+  let html = `<div>${escHtml(text)}</div>`;
+  if (toolUsed) html += `<span class="msg-tool">🔧 ${escHtml(toolUsed)}</span>`;
+  if (durationMs) html += `<div class="msg-time">${new Date().toLocaleTimeString('fr-FR')} · ${durationMs}ms</div>`;
+  else html += `<div class="msg-time">${new Date().toLocaleTimeString('fr-FR')}</div>`;
+  div.innerHTML = html;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function sendChat() {
+  const text = chatInput.value.trim();
+  if (!text) return;
+  chatInput.value = '';
+  chatError.style.display = 'none';
+  appendMsg('user', text);
+  typingIndicator.classList.add('visible');
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+  try {
+    const res = await API.chat(text);
+    typingIndicator.classList.remove('visible');
+    appendMsg('ai', res.response, res.tool_used, res.duration_ms);
+    addRecentAction(text.length > 40 ? text.slice(0,40)+'…' : text);
+    refreshStatus();
+  } catch (e) {
+    typingIndicator.classList.remove('visible');
+    chatError.textContent = 'Erreur : ' + e.message;
+    chatError.style.display = 'block';
+  }
+}
+
+function sendQuick(text) {
+  chatInput.value = text;
+  sendChat();
+  showTab('chat');
+}
+
+// ═══════════════════════════════════════════════════════
+//  TESTS
+// ═══════════════════════════════════════════════════════
+const TESTS_META = {
+  llm:   { label: 'LLM (Groq)' },
+  stt:   { label: 'STT (Whisper)' },
+  tts:   { label: 'TTS (Kokoro)' },
+  tools: { label: 'Outils' },
+};
+let _testResults = {};
+
+function statusIcon(s) {
+  if (s === 'ok')   return '✅';
+  if (s === 'fail') return '❌';
+  if (s === 'running') return '⏳';
+  return '🔵';
+}
+
+function renderTests() {
+  const list = document.getElementById('test-list');
+  list.innerHTML = Object.entries(TESTS_META).map(([key, meta]) => {
+    const r = _testResults[key] || {};
+    return `
+      <div class="test-item" id="test-item-${key}">
+        <span class="test-icon">${statusIcon(r.status || 'idle')}</span>
+        <span class="test-name">${meta.label}</span>
+        <span class="test-msg">${escHtml(r.message || 'Pas encore lancé')}</span>
+        <span class="test-duration">${r.duration_ms ? r.duration_ms+'ms' : ''}</span>
+        <button class="btn btn-sm" onclick="runOneTest('${key}')">▶</button>
+      </div>`;
+  }).join('');
+}
+
+async function loadTests() {
+  try {
+    const data = await API.getTests();
+    data.tests.forEach(t => { _testResults[t.name] = t; });
+    renderTests();
+  } catch {}
+}
+
+function logToConsole(msg, type='info') {
+  const c = document.getElementById('test-console');
+  const span = document.createElement('span');
+  span.className = 'log-' + type;
+  const t = new Date().toLocaleTimeString('fr-FR');
+  span.textContent = `[${t}] ${msg}\n`;
+  c.appendChild(span);
+  c.scrollTop = c.scrollHeight;
+}
+
+function updateTestItem(data) {
+  _testResults[data.test] = data;
+  const item = document.getElementById('test-item-' + data.test);
+  if (!item) return;
+  item.querySelector('.test-icon').textContent = statusIcon(data.status);
+  item.querySelector('.test-msg').textContent = data.message || '';
+  item.querySelector('.test-duration').textContent = data.duration_ms ? data.duration_ms+'ms' : '';
+  logToConsole(
+    `${TESTS_META[data.test]?.label || data.test} : ${data.status.toUpperCase()} — ${data.message || ''}`,
+    data.status === 'ok' ? 'ok' : 'fail'
+  );
+}
+
+function runAllTests() {
+  const btn = document.getElementById('btn-run-all');
+  btn.disabled = true;
+  document.getElementById('test-summary').textContent = 'Tests en cours…';
+  logToConsole('▶ Lancement de tous les tests…', 'info');
+  // Mettre tous en "running"
+  Object.keys(TESTS_META).forEach(k => {
+    _testResults[k] = { ..._testResults[k], status: 'running', message: 'En cours…' };
+  });
+  renderTests();
+
+  API.streamTests(
+    (data) => updateTestItem(data),
+    () => {
+      btn.disabled = false;
+      const ok = Object.values(_testResults).filter(r => r.status === 'ok').length;
+      const total = Object.keys(TESTS_META).length;
+      document.getElementById('test-summary').textContent = `${ok}/${total} tests passés`;
+      logToConsole(`Terminé : ${ok}/${total} passés`, ok === total ? 'ok' : 'fail');
+      renderTests();
+    }
+  );
+}
+
+function runOneTest(name) {
+  _testResults[name] = { ..._testResults[name], status: 'running', message: 'En cours…' };
+  renderTests();
+  logToConsole(`▶ Test ${TESTS_META[name]?.label || name}…`, 'info');
+  API.streamTest(name,
+    (data) => updateTestItem(data),
+    () => renderTests()
+  );
+}
+
+loadTests();
+
+// ═══════════════════════════════════════════════════════
+//  AUDIO — MIC
+// ═══════════════════════════════════════════════════════
+let _isRecording = false;
+
+async function checkDockerMic() {
+  try {
+    const s = await API.status();
+    if (s.mode === 'docker') {
+      document.getElementById('docker-mic-warning').style.display = 'block';
+      document.getElementById('docker-mic-warning').textContent =
+        'Mode Docker : micro non disponible. Lance python server.py en natif pour tester le micro.';
+    }
+  } catch {}
+}
+
+async function startMic() {
+  if (_isRecording) return;
+  _isRecording = true;
+  const btn = document.getElementById('mic-btn');
+  const waves = document.getElementById('wave-bars');
+  const result = document.getElementById('mic-result');
+  const duration = parseInt(document.getElementById('mic-duration').value);
+
+  btn.classList.add('recording');
+  btn.textContent = '⏹';
+  waves.classList.add('active');
+  result.innerHTML = '<span style="color:var(--muted)">Enregistrement en cours…</span>';
+
+  try {
+    const res = await API.micStart(duration);
+    if (res.error) {
+      result.innerHTML = `<div class="error-msg">${escHtml(res.message)}</div>`;
+    } else {
+      result.innerHTML = `<div class="success-msg">📝 "${escHtml(res.transcript || '(silence)')}"<br>
+        <small style="color:var(--muted)">${res.duration_ms}ms</small></div>`;
+    }
+  } catch (e) {
+    result.innerHTML = `<div class="error-msg">Erreur : ${escHtml(e.message)}</div>`;
+  } finally {
+    btn.classList.remove('recording');
+    btn.textContent = '🎤';
+    waves.classList.remove('active');
+    _isRecording = false;
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  AUDIO — TTS
+// ═══════════════════════════════════════════════════════
+async function generateTTS() {
+  const text = document.getElementById('tts-text').value.trim();
+  const voice = document.getElementById('voice-select').value;
+  const result = document.getElementById('tts-result');
+  const errEl = document.getElementById('tts-error');
+  errEl.style.display = 'none';
+
+  if (!text) { errEl.textContent = 'Entrez un texte.'; errEl.style.display = 'block'; return; }
+
+  result.innerHTML = '<span style="color:var(--muted)">Génération en cours…</span>';
+  try {
+    const res = await API.ttsGenerate(text, voice);
+    if (res.error) {
+      result.innerHTML = '';
+      errEl.textContent = res.message;
+      errEl.style.display = 'block';
+    } else {
+      result.innerHTML = `
+        <audio controls src="${res.file}?t=${Date.now()}"></audio>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">Généré en ${res.duration_ms}ms</div>`;
+    }
+  } catch (e) {
+    result.innerHTML = '';
+    errEl.textContent = 'Erreur : ' + e.message;
+    errEl.style.display = 'block';
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  LOGS
+// ═══════════════════════════════════════════════════════
+async function loadLogs() {
+  const el = document.getElementById('log-output');
+  try {
+    const data = await API.getLogs(80);
+    el.textContent = data.logs.join('\n') || '(aucun log)';
+    el.scrollTop = el.scrollHeight;
+  } catch (e) {
+    el.textContent = 'Erreur : ' + e.message;
+  }
+}
+setInterval(loadLogs, 5000);
+
+// ═══════════════════════════════════════════════════════
+//  FICHIERS
+// ═══════════════════════════════════════════════════════
+async function loadFiles() {
+  const el = document.getElementById('file-list');
+  try {
+    const data = await API.getFiles();
+    if (!data.files || data.files.length === 0) {
+      el.innerHTML = '<div style="color:var(--muted);font-size:13px;">Aucun fichier dans data/documents/</div>';
+      return;
+    }
+    el.innerHTML = data.files.map(f => `
+      <div class="file-item">
+        <span class="file-name">📄 ${escHtml(f.name)}</span>
+        <span class="file-meta">${formatSize(f.size)} · ${f.modified}</span>
+        <div class="file-actions">
+          <button class="btn btn-sm" onclick="viewFile('${escHtml(f.name)}')">Lire</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteFile('${escHtml(f.name)}')">✕</button>
+        </div>
+      </div>`).join('');
+  } catch (e) {
+    el.innerHTML = `<div class="error-msg">Erreur : ${escHtml(e.message)}</div>`;
+  }
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' o';
+  return (bytes / 1024).toFixed(1) + ' Ko';
+}
+
+async function viewFile(name) {
+  try {
+    const data = await API.getFile(name);
+    document.getElementById('file-view-name').textContent = name;
+    document.getElementById('file-view-content').textContent = data.content;
+    document.getElementById('file-view').style.display = 'block';
+  } catch (e) {
+    alert('Erreur lecture : ' + e.message);
+  }
+}
+
+async function deleteFile(name) {
+  if (!window.confirm(`Supprimer "${name}" ?`)) return;
+  try {
+    await API.deleteFile(name);
+    addRecentAction('Fichier supprimé : ' + name);
+    loadFiles();
+  } catch (e) {
+    alert('Erreur : ' + e.message);
+  }
+}
+
+function showCreateFile() {
+  document.getElementById('create-file-form').style.display = 'block';
+  document.getElementById('new-file-name').focus();
+}
+
+async function createFile() {
+  const name = document.getElementById('new-file-name').value.trim();
+  const content = document.getElementById('new-file-content').value;
+  const msg = document.getElementById('file-form-msg');
+  if (!name) { msg.textContent = 'Nom requis.'; msg.style.color = 'var(--red)'; return; }
+  try {
+    await API.writeFile(name, content);
+    msg.textContent = '✅ Fichier créé.'; msg.style.color = 'var(--green)';
+    document.getElementById('new-file-name').value = '';
+    document.getElementById('new-file-content').value = '';
+    addRecentAction('Fichier créé : ' + name);
+    loadFiles();
+    setTimeout(() => {
+      document.getElementById('create-file-form').style.display = 'none';
+      msg.textContent = '';
+    }, 1500);
+  } catch (e) {
+    msg.textContent = 'Erreur : ' + e.message; msg.style.color = 'var(--red)';
+  }
+}
+</script>
+</body>
+</html>

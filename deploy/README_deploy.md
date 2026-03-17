@@ -152,7 +152,37 @@ sudo systemctl restart jarvis
 
 ---
 
-## 9. Performances attendues sur RPi 4
+## 9. Accès au dashboard
+
+Le dashboard web Jarvis est accessible sur le port **5000** :
+
+| Environnement | URL |
+|---|---|
+| Mac (Docker) | http://localhost:5000 |
+| Raspberry Pi (natif) | http://\<IP_RPI\>:5000 |
+| Depuis n'importe quel appareil du réseau local | http://\<IP_RPI\>:5000 |
+
+**Trouver l'IP du RPi :**
+```bash
+hostname -I
+```
+
+**Lancer le dashboard :**
+```bash
+cd ~/assistant-ia
+source venv/bin/activate
+python server.py
+```
+
+Le dashboard permet de :
+- Chatter avec Jarvis (onglet **Chat IA**)
+- Lancer les tests automatisés en streaming temps réel (onglet **Tests**)
+- Tester le micro (STT) et la synthèse vocale (TTS)
+- Consulter les logs système et gérer les fichiers
+
+---
+
+## 10. Performances attendues sur RPi 4
 
 | Composant | Temps typique |
 |-----------|--------------|
